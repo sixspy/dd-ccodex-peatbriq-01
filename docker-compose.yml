@@ -1,0 +1,9 @@
+services:
+  peatbriq:
+    build: .
+    ports:
+      - "13411:13440"
+    volumes:
+      - ./data:/data
+    environment:
+      PEATBRIQ_DB: /data/peatbriq.db

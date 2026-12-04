@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 · 泥炭压砖燃料台</title>
+  <link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body data-page="login">
+  <header class="hero-bar">
+    <h1>泥炭压砖燃料台</h1>
+    <span class="tag">泥炭褐 · 苔藓绿</span>
+  </header>
+  <div class="login-wrap">
+    <div class="card">
+      <h2>工班登录</h2>
+      <div id="flash" hidden class="flash"></div>
+      <form id="login-form">
+        <label>工号<input name="login_name" required value="briquer" placeholder="briquer" autocomplete="username" /></label>
+        <label style="margin-top:0.6rem">口令<input name="password" type="password" required value="peat-demo" placeholder="peat-demo" autocomplete="current-password" /></label>
+        <p class="muted">默认已填最高权限压砖工 briquer；只读用 viewer · 演示口令 peat-demo</p>
+        <button type="submit" style="margin-top:0.8rem;width:100%">进入</button>
+      </form>
+    </div>
+  </div>
+  <script src="/assets/api.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

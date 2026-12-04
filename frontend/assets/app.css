@@ -1,0 +1,249 @@
+:root {
+  --peat-brown: #5c4033;
+  --peat-dark: #3d2a22;
+  --moss-green: #6b8e4e;
+  --moss-light: #8faf72;
+  --cream: #f4efe6;
+  --ink: #1a1410;
+  --card: #fffaf3;
+  --warn: #b85c38;
+  --ok: #4a7c59;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(160deg, var(--cream) 0%, #e8dfd0 45%, #d4e4c8 100%);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+.hero-bar {
+  background: linear-gradient(90deg, var(--peat-dark) 0%, var(--peat-brown) 40%, var(--moss-green) 100%);
+  color: #fff;
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 4px 18px rgba(60, 40, 30, 0.35);
+}
+
+.hero-bar h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.hero-bar .tag {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.hero-bar nav {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hero-bar nav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.hero-bar nav a:hover,
+.hero-bar nav a.active {
+  background: var(--moss-light);
+  color: var(--peat-dark);
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 1.25rem auto;
+  padding: 0 1rem 2rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid #d8cbb8;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 2px 8px rgba(92, 64, 51, 0.08);
+}
+
+.card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  color: var(--peat-brown);
+  border-bottom: 2px solid var(--moss-green);
+  padding-bottom: 0.35rem;
+}
+
+.stat {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--moss-green);
+}
+
+.muted {
+  color: #6a5c52;
+  font-size: 0.88rem;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+table.data th,
+table.data td {
+  border-bottom: 1px solid #e0d5c8;
+  padding: 0.45rem 0.35rem;
+  text-align: left;
+}
+
+table.data th {
+  color: var(--peat-brown);
+  font-weight: 600;
+}
+
+form.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  gap: 0.2rem;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #c9baa8;
+  border-radius: 6px;
+  min-width: 120px;
+}
+
+button {
+  background: var(--moss-green);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--peat-brown);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  background: #e8efe0;
+  color: var(--peat-dark);
+}
+
+.badge.warn {
+  background: #fde8dc;
+  color: var(--warn);
+}
+
+.badge.ok {
+  background: #dceee2;
+  color: var(--ok);
+}
+
+.login-wrap {
+  max-width: 380px;
+  margin: 4rem auto;
+}
+
+.login-wrap .card {
+  border-top: 4px solid var(--moss-green);
+}
+
+.flash {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.flash.err {
+  background: #fde8dc;
+  color: var(--warn);
+}
+
+.flash.ok {
+  background: #dceee2;
+  color: var(--ok);
+}
+
+.handbook li {
+  margin-bottom: 0.65rem;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+
+.chain span {
+  background: var(--peat-brown);
+  color: #fff;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.chain span::after {
+  content: "→";
+  margin-left: 0.35rem;
+  opacity: 0.7;
+}
+
+.chain span:last-child::after {
+  content: "";
+}

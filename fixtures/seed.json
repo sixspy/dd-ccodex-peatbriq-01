@@ -1,0 +1,136 @@
+{
+  "staff": [
+    {
+      "login_name": "briquer",
+      "pass_hash": "8b1b129093607118716cd9d0ce289b04034a018f531dce1551a86201b8b79da0",
+      "display": "压砖工长",
+      "role_code": "briquer"
+    },
+    {
+      "login_name": "viewer",
+      "pass_hash": "8b1b129093607118716cd9d0ce289b04034a018f531dce1551a86201b8b79da0",
+      "display": "巡察",
+      "role_code": "viewer"
+    }
+  ],
+  "pits": [
+    {
+      "pit_code": "PT-北洼-01",
+      "zone_name": "北洼草本带",
+      "wet_reserve_t": 120.5,
+      "cleared": 0,
+      "cleared_at": "",
+      "operator": "",
+      "note": "待核清湿吨",
+      "created_at": "2026-04-01T03:00:00+00:00"
+    },
+    {
+      "pit_code": "PT-藓丘-02",
+      "zone_name": "中央藓丘",
+      "wet_reserve_t": 200.0,
+      "cleared": 1,
+      "cleared_at": "2026-04-02T08:00:00+00:00",
+      "operator": "briquer",
+      "note": "已核清",
+      "created_at": "2026-04-01T03:10:00+00:00"
+    },
+    {
+      "pit_code": "PT-南缘-03",
+      "zone_name": "南缘退化带",
+      "wet_reserve_t": 85.0,
+      "cleared": 1,
+      "cleared_at": "2026-04-03T09:00:00+00:00",
+      "operator": "briquer",
+      "note": "",
+      "created_at": "2026-04-01T03:20:00+00:00"
+    }
+  ],
+  "ledgers": [
+    {
+      "ledger_code": "CL-260401-A",
+      "pit_id": 1,
+      "wet_tons": 15.0,
+      "fibre_grade": "草本",
+      "status": "在塘",
+      "operator": "briquer",
+      "created_at": "2026-04-01T04:00:00+00:00"
+    },
+    {
+      "ledger_code": "CL-260402-B",
+      "pit_id": 2,
+      "wet_tons": 42.5,
+      "fibre_grade": "藓丘",
+      "status": "在塘",
+      "operator": "briquer",
+      "created_at": "2026-04-02T10:00:00+00:00"
+    },
+    {
+      "ledger_code": "CL-260402-C",
+      "pit_id": 2,
+      "wet_tons": 28.0,
+      "fibre_grade": "混合",
+      "status": "在塘",
+      "operator": "briquer",
+      "created_at": "2026-04-02T11:00:00+00:00"
+    }
+  ],
+  "racks": [
+    {
+      "rack_code": "DR-草稿-01",
+      "drying_mode": "露天条架",
+      "target_moisture": 38.0,
+      "closed": 0,
+      "closed_at": "",
+      "avg_moisture": null,
+      "operator": "",
+      "note": "演示用",
+      "created_at": "2026-04-05T01:00:00+00:00"
+    }
+  ],
+  "machines": [
+    {
+      "machine_code": "BRK-01",
+      "profile_name": "P1-单冲",
+      "status": "空闲",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    },
+    {
+      "machine_code": "BRK-02",
+      "profile_name": "P2-双冲",
+      "status": "空闲",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    },
+    {
+      "machine_code": "BRK-03",
+      "profile_name": "P3-连续",
+      "status": "空闲",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    }
+  ],
+  "stacks": [
+    {
+      "stack_code": "ST-一号",
+      "yard_slot": "一号硬垛",
+      "cap_tons": 1200,
+      "remain_tons": 0,
+      "status": "空垛",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    },
+    {
+      "stack_code": "ST-二号",
+      "yard_slot": "二号棚垛",
+      "cap_tons": 800,
+      "remain_tons": 0,
+      "status": "空垛",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    },
+    {
+      "stack_code": "ST-三号",
+      "yard_slot": "三号待发",
+      "cap_tons": 600,
+      "remain_tons": 0,
+      "status": "空垛",
+      "updated_at": "2026-04-01T00:00:00+00:00"
+    }
+  ]
+}
