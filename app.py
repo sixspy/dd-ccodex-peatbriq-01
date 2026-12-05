@@ -1,6 +1,7 @@
 """peatbriq · 泥炭压砖燃料台入口。"""
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
@@ -29,18 +30,29 @@ ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "frontend"
 
 app = FastAPI(title="peatbriq", version="1.0.0")
-_CONN = None
+_CONN = None  # 保留兼容旧测试钩子；实际连接按工作线程隔离（见 _DB_LOCAL）
+_DB_LOCAL = threading.local()
 
 
 def db():
-    global _CONN
-    if _CONN is None:
-        _CONN = store.bootstrap()
-        identity.ensure_demo_staff(_CONN)
-        calorimeter_stub.ensure(_CONN)
-        moisture_stub.ensure(_CONN)
-        _CONN.commit()
-    return _CONN
+    """返回当前工作线程专属的 SQLite 连接。
+
+    pb_f01 争用教训：FastAPI 同步端点在线程池中并发执行，若所有请求共用
+    一个 sqlite3 连接，其隐式事务/提交状态会跨线程互相踩踏（压测出现
+    cannot commit / cannot start a transaction，甚至锁判定被绕过双成）。
+    线程内复用同一连接保证单个请求的闸-主行事务连续；跨线程为独立连接，
+    由 mutex 原子主键认领与 PRAGMA busy_timeout 在数据库层真实仲裁。
+    席位登录与本地库（PEATBRIQ_DB / data/peatbriq.db）沿用现网不变。
+    """
+    conn = getattr(_DB_LOCAL, "conn", None)
+    if conn is None:
+        conn = store.bootstrap()
+        identity.ensure_demo_staff(conn)
+        calorimeter_stub.ensure(conn)
+        moisture_stub.ensure(conn)
+        conn.commit()
+        _DB_LOCAL.conn = conn
+    return conn
 
 
 @app.on_event("startup")
@@ -172,6 +184,40 @@ def api_mutex(authorization: str | None = Header(default=None)):
     return mutex.list_state(db())
 
 
+class MutexAcquireBody(BaseModel):
+    lock_name: str
+    ttl_seconds: int = 120
+
+
+class MutexReleaseBody(BaseModel):
+    lock_name: str
+
+
+@app.post("/api/mutex/acquire")
+def api_mutex_acquire(body: MutexAcquireBody, authorization: str | None = Header(default=None)):
+    """pb_f01 锁争用探针：显式认领「含水开机次锁」等互斥锁。
+
+    并发脚本 race_pb_f01_moist 与争用测用它确定性复现双请求同锁：
+    认领成功者持锁（不随请求结束自动释放），并发第二请求必须收 409 并留 lost 痕迹。
+    """
+    user = actor_from(authorization, write=True)
+    try:
+        return mutex.acquire(
+            db(), body.lock_name, user["login_name"], ttl_seconds=body.ttl_seconds
+        )
+    except Exception as e:
+        raise map_err(e) from e
+
+
+@app.post("/api/mutex/release")
+def api_mutex_release(body: MutexReleaseBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return mutex.release(db(), body.lock_name, user["login_name"])
+    except Exception as e:
+        raise map_err(e) from e
+
+
 # ---------- cut ----------
 class PitBody(BaseModel):
     pit_code: str
@@ -260,7 +306,8 @@ class MoistureBody(BaseModel):
 @app.get("/api/racks")
 def api_racks(authorization: str | None = Header(default=None)):
     actor_from(authorization)
-    return dry_flow.list_racks(db())
+    # pb_f01：页侧可开状态与写口共用晾晒含水服务的同一份闸真值
+    return [dry_flow.rack_with_gate(r) for r in dry_flow.list_racks(db())]
 
 
 @app.get("/api/racks/{rack_id}")
@@ -269,7 +316,7 @@ def api_rack(rack_id: int, authorization: str | None = Header(default=None)):
     row = dry_flow.get_rack(db(), rack_id)
     if not row:
         raise HTTPException(status_code=404, detail="晾晒架不存在")
-    row = dict(row)
+    row = dry_flow.rack_with_gate(row)
     row["links"] = dry_flow.rack_links(db(), rack_id)
     row["readings"] = dry_flow.list_readings(db(), rack_id)
     return row
@@ -313,6 +360,13 @@ def api_close_rack(rack_id: int, authorization: str | None = Header(default=None
         return dry_flow.close_rack(db(), rack_id, user["login_name"])
     except Exception as e:
         raise map_err(e) from e
+
+
+@app.get("/api/reconcile/moist-press")
+def api_reconcile_moist_press(authorization: str | None = Header(default=None)):
+    """pb_f01 对账服务：含水闸 -> 机次主行的账实核对（独立于写口与页侧）。"""
+    actor_from(authorization)
+    return dry_flow.reconcile_moisture_press(db())
 
 
 # ---------- press ----------

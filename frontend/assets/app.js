@@ -38,10 +38,24 @@
   }
 
   async function renderHome() {
-    const [dash, meta] = await Promise.all([API.get("/api/dashboard"), API.get("/api/meta")]);
+    const [dash, meta, recon] = await Promise.all([
+      API.get("/api/dashboard"),
+      API.get("/api/meta"),
+      API.get("/api/reconcile/moist-press"),
+    ]);
     const chain = (meta.trace_chain || [])
       .map((s) => `<span>${s}</span>`)
       .join("");
+    const reconTable = tableFrom(recon.violations || [], [
+      { key: "shift_code", label: "正式机次" },
+      { key: "rack_code", label: "晾晒垛" },
+      {
+        key: "gate_status",
+        label: "含水闸",
+        fmt: (v) => `<span class="badge danger">${v.gate_status} ${v.avg_moisture ?? "—"}%/${v.target_moisture}%</span>`,
+      },
+      { key: "reason", label: "对账判定" },
+    ]);
     main.innerHTML = `
       <div class="card"><h2>主链路追溯</h2><div class="chain">${chain}</div>
       <p class="muted">${meta.blurb || ""}</p></div>
@@ -60,6 +74,14 @@
           <p>热量计：<span class="badge ${dash.calorimeter.linked ? "ok" : "warn"}">${dash.calorimeter.linked ? "已联" : "空桩"}</span></p>
           <p>含水仪：<span class="badge ${dash.moisture_meter.linked ? "ok" : "warn"}">${dash.moisture_meter.linked ? "已联" : "空桩"}</span></p>
         </div>
+      </div>
+      <div class="card ${recon.balanced ? "" : "recon-bad"}">
+        <h2>本切口对账 · 晾晒含水 → 压砖机次（peatbriq-01）</h2>
+        <p>对账结论：
+          <span class="badge ${recon.balanced ? "ok" : "danger"}">${recon.balanced ? "账实相符" : `发现 ${recon.violation_count} 条超标挂次`}</span>
+          <span class="muted">　核对挂接 ${recon.checked_links} 条 · 机次主行 ${recon.shift_total} 条 · 孤儿主行 ${recon.orphan_shift_count}</span>
+        </p>
+        ${recon.violations && recon.violations.length ? reconTable : "<p class='muted'>无超标/无回执垛挂正式机次，无孤儿机次主行。</p>"}
       </div>
       <div class="card handbook"><h2>作业手册</h2><ul>
         ${(meta.handbook || []).map((b) => `<li><strong>${b.title}</strong> — ${b.body}</li>`).join("")}
@@ -204,8 +226,22 @@
             label: "收杆",
             fmt: (r) => (r.closed ? `已收 ${r.avg_moisture?.toFixed?.(1) ?? r.avg_moisture}%` : "进行中"),
           },
+          {
+            key: "gate_status",
+            label: "含水闸",
+            fmt: (r) => {
+              if (!r.closed) return "<span class='badge warn'>进行中</span>";
+              const pct = r.moisture_pct != null ? Number(r.moisture_pct).toFixed(1) : (r.avg_moisture ?? "—");
+              const target = r.target_pct ?? r.target_moisture;
+              if (r.press_openable) {
+                return `<span class="badge ok">达标 ${pct}% ≤ ${target}%</span>`;
+              }
+              return `<span class="badge danger">${r.gate_status} ${pct}% / 目标${target}%</span>`;
+            },
+          },
         ])}
         <div id="rack-close"></div>
+        <p class="muted">收杆后含水均值须不高于目标值；超标垛在压砖页将禁用开机次。</p>
       </div>`;
     const rc = document.getElementById("rack-close");
     racks
@@ -214,8 +250,15 @@
         const b = el("button", "", `收杆 ${r.rack_code}`);
         b.onclick = async () => {
           try {
-            await API.post(`/api/racks/${r.id}/close`, {});
-            flash("架次已收杆", "ok");
+            const res = await API.post(`/api/racks/${r.id}/close`, {});
+            if (res.press_openable) {
+              flash(
+                `架次 ${r.rack_code} 已收杆，含水达标（${Number(res.moisture_pct).toFixed(1)}% ≤ 目标 ${res.target_pct}%），可接压砖机次`,
+                "ok",
+              );
+            } else {
+              flash(`架次 ${r.rack_code} 已收杆，但含水${res.gate_status}：${res.gate_reason}`, "err");
+            }
             renderDry();
           } catch (e) {
             flash(e.message, "err");
@@ -259,19 +302,47 @@
 
   async function renderPress() {
     const machines = await API.get("/api/machines");
-    const racks = (await API.get("/api/racks")).filter((r) => r.closed);
+    const allRacks = await API.get("/api/racks");
+    const racks = allRacks.filter((r) => r.closed);
     const shifts = await API.get("/api/shifts");
+    // pb_f01：页侧可开状态只认晾晒含水服务的闸真值；超标架保留可见但禁用并红标
+    const rackOptions =
+      `<option value="" selected disabled>选择含水达标晾晒架</option>` +
+      racks
+        .map((r) => {
+          const blocked = r.press_openable !== true;
+          const pct = r.moisture_pct != null ? Number(r.moisture_pct).toFixed(1) + "%" : "无回执";
+          const target = r.target_pct ?? r.target_moisture;
+          return `<option value="${r.id}" data-openable="${blocked ? "0" : "1"}"${blocked ? " disabled" : ""}>${r.rack_code} · 含水 ${pct} / 目标 ${target}% · ${r.gate_status}</option>`;
+        })
+        .join("");
+    const blockedRacks = racks.filter((r) => r.press_openable !== true);
+    const blockedCard = blockedRacks.length
+      ? `<div class="card gate-blocked">
+           <h2>含水未达标垛 · 禁止开机次压砖</h2>
+           ${blockedRacks
+             .map(
+               (r) => `<div class="gate-row"><span class="badge danger">${r.gate_status}</span>
+                 <strong>${r.rack_code}</strong>
+                 <span class="muted">${r.gate_reason || ""}</span></div>`,
+             )
+             .join("")}
+           <p class="muted">以上垛次在下拉中已禁用；须退回翻晒、重新采集含水并收杆达标后，方可挂压砖机次。</p>
+         </div>`
+      : "";
     main.innerHTML = `
       <div class="card">
         <h2>开压砖机次</h2>
         <form class="inline" id="form-shift">
           <label>机次号<input name="shift_code" required /></label>
           <label>机台<select name="machine_id">${machines.map((m) => `<option value="${m.id}">${m.machine_code}</option>`).join("")}</select></label>
-          <label>晾晒架<select name="rack_id">${racks.map((r) => `<option value="${r.id}">${r.rack_code}</option>`).join("")}</select></label>
+          <label>晾晒架<select name="rack_id">${rackOptions}</select></label>
           <label>计划砖数<input name="brick_plan" type="number" value="300" /></label>
           <button type="submit">开机次</button>
         </form>
+        <p class="muted">仅「含水达标」的已收杆垛可选；超标垛由晾晒含水闸与「含水开机次锁」双重拦截，争用落败真实报 409。</p>
       </div>
+      ${blockedCard}
       <div class="card">
         <h2>结批</h2>
         <p class="muted">须先录入实际砖数，再点结批。未结批禁止正式热值证。</p>
@@ -325,17 +396,28 @@
     document.getElementById("form-shift").onsubmit = async (ev) => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
+      const rackId = parseInt(fd.get("rack_id"), 10);
+      const rack = racks.find((r) => r.id === rackId);
+      // 页侧闸守卫：未达标/未选择架次在提交前即拦下；服务端策略闸是最终红线
+      if (!rack || rack.press_openable !== true) {
+        flash(
+          `该晾晒垛含水闸未过（${rack ? rack.gate_reason : "未选择含水达标架次"}），禁止开机次压砖`,
+          "err",
+        );
+        return;
+      }
       try {
         await API.post("/api/shifts", {
           shift_code: fd.get("shift_code"),
           machine_id: parseInt(fd.get("machine_id"), 10),
-          rack_ids: [parseInt(fd.get("rack_id"), 10)],
+          rack_ids: [rackId],
           brick_plan: parseInt(fd.get("brick_plan"), 10) || 0,
           note: "",
         });
-        flash("机次已开启", "ok");
+        flash(`机次已开启：${fd.get("shift_code")}（含水闸通过）`, "ok");
         renderPress();
       } catch (e) {
+        // 400 含水超标 / 409 开机次锁争用均在此真实见红，不靠改样式顶替
         flash(e.message, "err");
       }
     };
@@ -542,7 +624,14 @@
         ${tableFrom(mutex.traces || [], [
           { key: "lock_name", label: "锁" },
           { key: "actor", label: "工号" },
-          { key: "outcome", label: "结果" },
+          {
+            key: "outcome",
+            label: "结果",
+            fmt: (t) =>
+              t.outcome === "lost"
+                ? "<span class='badge danger'>lost · 争用落败</span>"
+                : "<span class='badge ok'>won · 持锁</span>",
+          },
           { key: "created_at", label: "时间" },
         ])}
       </div>`;

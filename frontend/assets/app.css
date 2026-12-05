@@ -188,6 +188,33 @@ button:disabled {
   color: var(--warn);
 }
 
+.badge.danger {
+  background: #f6d9d2;
+  color: #9c2f1c;
+  border: 1px solid #e0a493;
+  font-weight: 600;
+}
+
+.card.gate-blocked,
+.card.recon-bad {
+  border-color: var(--warn);
+  box-shadow: 0 2px 10px rgba(184, 92, 56, 0.18);
+}
+
+.gate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed #e0d5c8;
+  font-size: 0.9rem;
+}
+
+.gate-row:last-of-type {
+  border-bottom: none;
+}
+
 .badge.ok {
   background: #dceee2;
   color: var(--ok);

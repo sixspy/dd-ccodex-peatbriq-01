@@ -19,6 +19,28 @@ def assert_rack_closed(rack: dict) -> None:
         raise PolicyError("晾晒架次未收杆，禁止接入压砖机次")
 
 
+def assert_moisture_within_target(rack: dict) -> None:
+    """pb_f01 策略闸：晾晒含水回执须达标（均值 <= 架次目标含水）。
+
+    切口 peatbriq-01 主链路「晾晒含水超标禁开机次压砖」的唯一闸口。
+    由压砖机次服务在机次主行写入前、同一事务临界区内调用；
+    闸不过即抛 PolicyError，机次主表不得出现新行（落库写法甲）。
+    """
+    if not rack.get("closed"):
+        raise PolicyError("晾晒架次未收杆，禁止接入压砖机次")
+    avg = rack.get("avg_moisture")
+    target = rack.get("target_moisture")
+    if avg is None or target is None:
+        raise PolicyError("晾晒含水回执缺失（无均值或目标值），禁止开机次压砖")
+    avg_f = float(avg)
+    target_f = float(target)
+    if avg_f > target_f + 1e-9:
+        raise PolicyError(
+            f"晾晒含水超标：收杆均值 {avg_f:.1f}% 高于目标 {target_f:.1f}%，"
+            "禁止开机次压砖（须退回翻晒或重新晾晒达标）"
+        )
+
+
 def assert_shift_batched(shift: dict) -> None:
     if not shift.get("batched"):
         raise PolicyError("压砖机次未结批，禁止出具正式热值证")
@@ -57,7 +79,7 @@ def handbook_blocks() -> list[dict]:
         },
         {
             "title": "晾晒含水",
-            "body": "晾晒架次收杆后锁定含水曲线。快测仪未联机时允许手工录入，但须留痕。",
+            "body": "晾晒架次收杆后锁定含水曲线，均值须不高于架次目标含水；超标垛禁止挂压砖机次，须退回翻晒。快测仪未联机时允许手工录入，但须留痕。",
         },
         {
             "title": "机次结批",

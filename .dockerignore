@@ -1,7 +1,6 @@
-﻿.venv/
-__pycache__/
-.pytest_cache/
+﻿.venv
+__pycache__
 *.pyc
-.git/
+.git
+node_modules
 data/*.db
-data/*.db-*
